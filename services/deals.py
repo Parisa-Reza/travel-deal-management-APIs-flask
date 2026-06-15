@@ -49,3 +49,26 @@ class DealService:
         return Deals.query.get(id)
 
 
+    @staticmethod 
+
+    def search_deals(args):
+        """
+        Executes a case-insensitive, partial search on travel deals based on query parameters.
+
+        Args: query parameters extracted from the request URL, which may contain 'destination', 'platform', or 'travel_type'.
+
+        Returns: A list of all Deals database model instances matching the search filters.
+        """
+
+        query= Deals.query
+
+        if args.get("destination"):
+            query = query.filter(Deals.destination.ilike(f"%{args.get('destination')}%"))
+        
+        if args.get("platform"):
+            query = query.filter(Deals.platform.ilike(f"%{args.get('platform')}%"))
+            
+        if args.get("travel_type"):
+            query = query.filter(Deals.travel_type.ilike(f"%{args.get('travel_type')}%"))
+
+        return query.all()

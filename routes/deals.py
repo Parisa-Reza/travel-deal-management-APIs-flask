@@ -1,7 +1,7 @@
 import logging
 from flask import Blueprint,  request
 from services.deals import DealService
-from utils.validation import validate_deal_data
+from utils.validation import validate_deal_data , validate_search_args
 from utils.responses import success_response, error_response
 
 
@@ -101,3 +101,36 @@ def get_deal(id):
   
 
     return success_response(data=one_deal.to_dict(), message="Deal retrieved successfully.", status_code=200)
+
+
+@travel_deals_bp.route("/search", methods=["GET"])
+
+def search_deals():
+
+    """
+    GET requests to search travel deals via dynamic query parameters.
+    Args:None    
+    Returns:A JSON list of matching deals on success or a structured error payload.
+    """
+    args = request.args
+
+    #parameter validation
+
+    is_valid,error_message = validate_search_args(args)
+    if not is_valid :
+        logger.warning(f"Invalid search parameters: {error_message}") 
+        return error_response(message=error_message, status_code=400)
+    
+    try:
+        # search operation to the service layer
+        results= DealService.search_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of standard Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("Search successful.") 
+        return success_response(data=dict_results, message="Search executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while searching .", status_code=500)
