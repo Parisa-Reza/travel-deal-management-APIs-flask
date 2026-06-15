@@ -211,3 +211,26 @@ def sort_deals():
     except Exception as e :
         logger.error(f"Failed to execute : {str(e)}") 
         return error_response(message="An error occurred while sorting .", status_code=500)
+
+
+@travel_deals_bp.route("/recent", methods=["GET"])
+def get_recent_deals():
+    """ GET requests to retrieve a list of recently viewed travel deals.
+    Args:None 
+    Returns:A JSON list of recently viewed deals or an error payload structure.
+    """
+
+    logger.info("Received request to fetch recently viewed travel deals.")
+
+    try:
+        # retriving recently viewed deals
+        results= DealService.get_recent_deals()
+         # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info(f"recently viewed retrived successful.Total records: {len(dict_results)}")
+        return success_response(data=dict_results, message="Recent views retrieved successfully..", status_code=200)
+    except Exception as e:
+        logger.error(f"Failed to execute recently viewed  query : {str(e)}")
+        return error_response(message="An error occurred while retriving recently viewed deal.", status_code=500)
+

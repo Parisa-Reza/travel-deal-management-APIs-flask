@@ -2,6 +2,8 @@ from database.deals import Deals
 from database.deals import db
 
 class DealService:
+    # A temporary in-memory list tracking recently viewed deal primary keys
+    _recently_viewed_ids = []
     @staticmethod
     def create_deal(data):
         """    
@@ -41,12 +43,21 @@ class DealService:
 
     def get_deal_by_id(id):
         """
-         Handles GET requests to retrieve a single travel deal by ID
+         Handles GET requests to retrieve a single travel deal by ID and tracks browsing history.
          args : deal ID
          return: single Deals model instance 
         """
 
-        return Deals.query.get(id)
+        deal= Deals.query.get(id)
+
+        if deal:
+            if id in DealService._recently_viewed_ids:
+                DealService._recently_viewed_ids.remove(id)  #  remove duplication
+
+            # for LIFO behaviour
+            DealService._recently_viewed_ids.insert(0,id)
+        
+        return deal
 
 
     @staticmethod 
@@ -115,3 +126,22 @@ class DealService:
             query=query.order_by(column_attribute.asc())
 
         return query.all()
+
+    
+    @staticmethod 
+    def get_recent_deals():
+        """
+        Gathers all recently viewed travel deals sorted newest to oldest.
+        Args:None 
+        Returns: A collection containing the recently viewed Deals database model instances.
+        """
+
+        recent_deals=[]
+
+        # tracking list of IDs in the storage list
+        for deal_id in DealService._recently_viewed_ids:
+            deal= Deals.query.get(deal_id)
+            if deal:
+                recent_deals.append(deal)
+        
+        return recent_deals
