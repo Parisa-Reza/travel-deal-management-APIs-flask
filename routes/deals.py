@@ -1,7 +1,9 @@
 import logging
 from flask import Blueprint,  request
 from services.deals import DealService
-from utils.validation import validate_deal_data , validate_search_args
+from utils.deal_validation import validate_deal_data
+from utils.search_validation import validate_search_args
+from utils.filter_validation import validate_filter_args
 from utils.responses import success_response, error_response
 
 
@@ -134,3 +136,41 @@ def search_deals():
     except Exception as e :
         logger.error(f"Failed to execute : {str(e)}") 
         return error_response(message="An error occurred while searching .", status_code=500)
+
+
+@travel_deals_bp.route("/filter", methods=["GET"])
+
+def filter_deals():
+    
+    """
+    GET requests to filter travel deals by budget conditions.
+    Args:None 
+    Returns:A JSON list of filtered items on success, or an error payload structure.
+    """
+
+    # tracking user's typing
+
+    args= request.args
+    logger.info(f"Incoming filter request with criteria: {dict(args)}")
+
+    # budget validation
+    is_valid,error_message = validate_filter_args(args)
+
+     # If the user input fails validation
+    if not is_valid:
+        logger.warning(f"Invalid filter parameters rejected: {error_message}")
+        return error_response(message=error_message, status_code=400)
+    
+    try:
+        # filter operation in service layer
+        results= DealService.filter_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("filter successful.") 
+        return success_response(data=dict_results, message="filter executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while filtering .", status_code=500)

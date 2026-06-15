@@ -72,3 +72,22 @@ class DealService:
             query = query.filter(Deals.travel_type.ilike(f"%{args.get('travel_type')}%"))
 
         return query.all()
+
+
+    @staticmethod
+    def filter_deals(args):
+        """
+        Queries the database to filter records falling within a given price range.
+        Args: Filter keys containing parsed min_price and max_price metrics.
+        Returns: A collection of all Deals database model instances matching the budget range.
+        """
+
+        query = Deals.query
+
+        if args.get("min_price"):
+            query= query.filter(Deals.price>=float (args.get("min_price")))
+
+        if args.get("max_price"):
+            query=query.filter(Deals.price<= float (args.get("max_price")))
+        
+        return query.all()
