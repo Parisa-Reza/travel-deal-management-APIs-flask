@@ -1,7 +1,8 @@
 import logging
-from flask import Blueprint, jsonify, request
+from flask import Blueprint,  request
 from services.deals import DealService
 from utils.validation import validate_deal_data
+from utils.responses import success_response, error_response
 
 
 # deals blueprint
@@ -36,7 +37,8 @@ def create_deal():
 
 
     if not is_valid:
-        return jsonify({"message": error_message}), 400 
+
+         return error_response(message=error_message, status_code=400) 
     try:
         # service layer calling
         deal = DealService.create_deal(data)
@@ -44,14 +46,17 @@ def create_deal():
         logger.info(
          f"deal created at travel destination : { deal.destination}"
         )
-        # Return proper JSON response with 201 Created status
-        return jsonify(deal.to_dict()), 201
+
+
+        return success_response(
+            data=deal.to_dict(), 
+            message="Travel deal created successfully.", 
+            status_code=201
+        )
         
     except Exception as e:
         logger.error(f"Error during deal creation: {str(e)}")
-        return jsonify({"message": "An error occurred while creating the deal."}), 500
-
-
+        return error_response(message="An error occurred while creating the deal.", status_code=500)
 
 
 @travel_deals_bp.route("/", methods=["GET"])
@@ -67,12 +72,12 @@ def get_all_deals():
         # Convert every SQLAlchemy object in the list into pyhton dictionary
         dict_deals = [deal.to_dict() for deal in deals]
         
-        # here from the database instances -> python dictionary -> json
-        return jsonify(dict_deals), 200
+
+        return success_response(data=dict_deals, message="Deals retrieved successfully.", status_code=200)
         
     except Exception as e:
         logger.error(f"Error while fetching deals: {str(e)}")
-        return jsonify({"message": "An error occurred while retrieving deals."}), 500
+        return error_response(message="An error occurred while retrieving deals.", status_code=500)
 
 
 
@@ -89,14 +94,10 @@ def get_deal(id):
     one_deal = (DealService.get_deal_by_id(id))
 
     if not one_deal:
-        return (
-            jsonify(
-                {
-                    "mesaage" : "deal not found in the database"
-                }
-            ),404
-        )
+
+        return error_response(message="deal not found in the database", status_code=404)
 
   # single db instance -> python dict -> jsonify
   
-    return jsonify(one_deal.to_dict()),200
+
+    return success_response(data=one_deal.to_dict(), message="Deal retrieved successfully.", status_code=200)
