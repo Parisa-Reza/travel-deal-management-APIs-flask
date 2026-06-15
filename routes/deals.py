@@ -1,7 +1,11 @@
 import logging
-from flask import Blueprint, jsonify, request
+from flask import Blueprint,  request
 from services.deals import DealService
-from utils.validation import validate_deal_data
+from utils.deal_validation import validate_deal_data
+from utils.search_validation import validate_search_args
+from utils.filter_validation import validate_filter_args
+from utils.sort_validation import validate_sort_args
+from utils.responses import success_response, error_response
 
 
 # deals blueprint
@@ -36,7 +40,8 @@ def create_deal():
 
 
     if not is_valid:
-        return jsonify({"message": error_message}), 400 
+
+         return error_response(message=error_message, status_code=400) 
     try:
         # service layer calling
         deal = DealService.create_deal(data)
@@ -44,14 +49,17 @@ def create_deal():
         logger.info(
          f"deal created at travel destination : { deal.destination}"
         )
-        # Return proper JSON response with 201 Created status
-        return jsonify(deal.to_dict()), 201
+
+
+        return success_response(
+            data=deal.to_dict(), 
+            message="Travel deal created successfully.", 
+            status_code=201
+        )
         
     except Exception as e:
         logger.error(f"Error during deal creation: {str(e)}")
-        return jsonify({"message": "An error occurred while creating the deal."}), 500
-
-
+        return error_response(message="An error occurred while creating the deal.", status_code=500)
 
 
 @travel_deals_bp.route("/", methods=["GET"])
@@ -67,12 +75,12 @@ def get_all_deals():
         # Convert every SQLAlchemy object in the list into pyhton dictionary
         dict_deals = [deal.to_dict() for deal in deals]
         
-        # here from the database instances -> python dictionary -> json
-        return jsonify(dict_deals), 200
+
+        return success_response(data=dict_deals, message="Deals retrieved successfully.", status_code=200)
         
     except Exception as e:
         logger.error(f"Error while fetching deals: {str(e)}")
-        return jsonify({"message": "An error occurred while retrieving deals."}), 500
+        return error_response(message="An error occurred while retrieving deals.", status_code=500)
 
 
 
@@ -89,14 +97,140 @@ def get_deal(id):
     one_deal = (DealService.get_deal_by_id(id))
 
     if not one_deal:
-        return (
-            jsonify(
-                {
-                    "mesaage" : "deal not found in the database"
-                }
-            ),404
-        )
+
+        return error_response(message="deal not found in the database", status_code=404)
 
   # single db instance -> python dict -> jsonify
   
-    return jsonify(one_deal.to_dict()),200
+
+    return success_response(data=one_deal.to_dict(), message="Deal retrieved successfully.", status_code=200)
+
+
+@travel_deals_bp.route("/search", methods=["GET"])
+
+def search_deals():
+
+    """
+    GET requests to search travel deals via dynamic query parameters.
+    Args:None    
+    Returns:A JSON list of matching deals on success or a structured error payload.
+    """
+    args = request.args
+
+    #parameter validation
+
+    is_valid,error_message = validate_search_args(args)
+    if not is_valid :
+        logger.warning(f"Invalid search parameters: {error_message}") 
+        return error_response(message=error_message, status_code=400)
+    
+    try:
+        # search operation to the service layer
+        results= DealService.search_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of standard Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("Search successful.") 
+        return success_response(data=dict_results, message="Search executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while searching .", status_code=500)
+
+
+@travel_deals_bp.route("/filter", methods=["GET"])
+
+def filter_deals():
+    
+    """
+    GET requests to filter travel deals by budget conditions.
+    Args:None 
+    Returns:A JSON list of filtered items on success, or an error payload structure.
+    """
+
+    # tracking user's typing
+
+    args= request.args
+    logger.info(f"Incoming filter request with criteria: {dict(args)}")
+
+    # budget validation
+    is_valid,error_message = validate_filter_args(args)
+
+     # If the user input fails validation
+    if not is_valid:
+        logger.warning(f"Invalid filter parameters rejected: {error_message}")
+        return error_response(message=error_message, status_code=400)
+    
+    try:
+        # filter operation in service layer
+        results= DealService.filter_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("filter successful.") 
+        return success_response(data=dict_results, message="filter executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while filtering .", status_code=500)
+
+
+
+@travel_deals_bp.route("/sort", methods=["GET"])
+
+def sort_deals():
+
+    """
+    GET requests to organize travel deals by sorting.
+    Args:None 
+    Returns: A JSON list of sorted items on success, or an error payload structure.
+    """
+
+    args =request.args
+    logger.info (f"Incoming sort request with criteria: {dict(args)}")
+
+    # sort validation
+    is_valid,error_message = validate_sort_args(args)
+
+    if not is_valid:
+        logger.warning(f"Invalid sorting parameters rejected: {error_message}")
+        return error_response(message=error_message, status_code=400)
+
+    try:
+         # sort operation in service layer
+        results= DealService.sort_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("filter successful.") 
+        return success_response(data=dict_results, message="sort executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while sorting .", status_code=500)
+
+
+@travel_deals_bp.route("/recent", methods=["GET"])
+def get_recent_deals():
+    """ GET requests to retrieve a list of recently viewed travel deals.
+    Args:None 
+    Returns:A JSON list of recently viewed deals or an error payload structure.
+    """
+
+    logger.info("Received request to fetch recently viewed travel deals.")
+
+    try:
+        # retriving recently viewed deals
+        results= DealService.get_recent_deals()
+         # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info(f"recently viewed retrived successful.Total records: {len(dict_results)}")
+        return success_response(data=dict_results, message="Recent views retrieved successfully..", status_code=200)
+    except Exception as e:
+        logger.error(f"Failed to execute recently viewed  query : {str(e)}")
+        return error_response(message="An error occurred while retriving recently viewed deal.", status_code=500)
+

@@ -5,6 +5,7 @@ from database.deals import db
 from routes.deals import (
     travel_deals_bp
 )
+from utils.responses import success_response, error_response
 
 
 
@@ -48,11 +49,7 @@ def create_app():
         Returns: A health check status confirmation message as a dict
         
         """
-
-        return {
-            "message":
-            "Travel deals api running"
-        }
+        return success_response(message="Travel deals api running", status_code=200)
 
     @app.errorhandler(Exception)
     def handle_exception(error):
@@ -62,11 +59,7 @@ def create_app():
         Returns: z JSON error message and an HTTP 500 status code.
         """
 
-        return (
-            {
-                "messsage": str(error)
-            }, 500
-        )
+        return error_response(message=str(error), status_code=500)
 
         # table creation
 

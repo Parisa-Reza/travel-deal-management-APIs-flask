@@ -50,3 +50,4 @@ def validate_deal_data(data):
         return False, f"travel_type must be one of: {', '.join(allowed_types)}."
 
     return True, None
+
