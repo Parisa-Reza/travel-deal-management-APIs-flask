@@ -4,6 +4,7 @@ from services.deals import DealService
 from utils.deal_validation import validate_deal_data
 from utils.search_validation import validate_search_args
 from utils.filter_validation import validate_filter_args
+from utils.sort_validation import validate_sort_args
 from utils.responses import success_response, error_response
 
 
@@ -174,3 +175,39 @@ def filter_deals():
     except Exception as e :
         logger.error(f"Failed to execute : {str(e)}") 
         return error_response(message="An error occurred while filtering .", status_code=500)
+
+
+
+@travel_deals_bp.route("/sort", methods=["GET"])
+
+def sort_deals():
+
+    """
+    GET requests to organize travel deals by sorting.
+    Args:None 
+    Returns: A JSON list of sorted items on success, or an error payload structure.
+    """
+
+    args =request.args
+    logger.info (f"Incoming sort request with criteria: {dict(args)}")
+
+    # sort validation
+    is_valid,error_message = validate_sort_args(args)
+
+    if not is_valid:
+        logger.warning(f"Invalid sorting parameters rejected: {error_message}")
+        return error_response(message=error_message, status_code=400)
+
+    try:
+         # sort operation in service layer
+        results= DealService.sort_deals(args)
+
+        # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
+        dict_results = [deal.to_dict() for deal in results]
+
+        logger.info("filter successful.") 
+        return success_response(data=dict_results, message="sort executed successfully.", status_code=200)
+    
+    except Exception as e :
+        logger.error(f"Failed to execute : {str(e)}") 
+        return error_response(message="An error occurred while sorting .", status_code=500)

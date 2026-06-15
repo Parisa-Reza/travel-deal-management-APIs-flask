@@ -91,3 +91,27 @@ class DealService:
             query=query.filter(Deals.price<= float (args.get("max_price")))
         
         return query.all()
+
+    @staticmethod
+    def sort_deals(args):
+
+        """
+        Retrieves sorted travel deal records from the database using parameters.
+        Args: filtering elements containing target sort_by and order strings.
+        Returns:A collection of sorted Deals database model instances.
+        """
+        query = Deals.query
+
+        sort_field_name =args.get("sort_by").lower()
+
+        # if the user leave the order blank ,by default it would be ascending "asc" order
+
+        order_chronology=args.get("order","asc").lower()
+        column_attribute= getattr(Deals,sort_field_name)
+
+        if order_chronology== "desc" :
+            query=query.order_by(column_attribute.desc())
+        else :
+            query=query.order_by(column_attribute.asc())
+
+        return query.all()
