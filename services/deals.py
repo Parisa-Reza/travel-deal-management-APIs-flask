@@ -4,6 +4,8 @@ from database.deals import db
 class DealService:
     # A temporary in-memory list tracking recently viewed deal primary keys
     _recently_viewed_ids = []
+    # an empty dictionary to store the view counts for each deal ID {deal_id: count}
+    _view_counts = {}
     @staticmethod
     def create_deal(data):
         """    
@@ -51,11 +53,20 @@ class DealService:
         deal= Deals.query.get(id)
 
         if deal:
+            # for most recent viewed feature
             if id in DealService._recently_viewed_ids:
                 DealService._recently_viewed_ids.remove(id)  #  remove duplication
 
             # for LIFO behaviour
             DealService._recently_viewed_ids.insert(0,id)
+
+
+            # for most popular feature
+            # If the id is not in the dictionary yet, initialize it at 0
+            if id not in DealService._view_counts:
+                DealService._view_counts[id] = 0
+            # Increment the counter by 1 for every view
+            DealService._view_counts[id] += 1
         
         return deal
 
@@ -190,3 +201,22 @@ class DealService:
         db.session.delete(deal)
         db.session.commit()
         return True
+
+    @staticmethod
+    def get_popular_deals():
+        """
+        Gathers all travel deals organized from most viewed to least viewed.
+        Args: None.
+        Returns: a collection containing Deals database model instances in popularity order.
+        """
+
+        # fetch all queries
+        all_deals= Deals.query.all()
+
+       
+        sorted_deals= sorted(all_deals,
+        key=lambda deal: DealService._view_counts.get(deal.id,0), # searches the id inside our _view_counts (default 0 if never clicked)
+        reverse= True  # for descending order
+        )
+
+        return sorted_deals
