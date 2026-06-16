@@ -323,3 +323,46 @@ def get_popular_deals():
     except Exception as e:
         logger.error(f"Failed to compile popular deal object: {str(e)}")
         return error_response(message="An error occurred while compiling popular deals.", status_code=500)
+
+
+
+@travel_deals_bp.route("/stats", methods=["GET"])
+def get_stats():
+    """
+    Handles GET requests to retrieve overall system statistics and analytics.
+    arg : None
+    returns : api statistics as json
+    """
+    logger.info("creating api usage statistics")
+    try:
+        statistic_data= DealService.get_api_statistics()
+
+        return success_response(data=statistic_data, message="API metrics created  successfully.", status_code=200)
+    except Exception as e:
+        logger.error(f"Failed to process operation for creating stats {str(e)}")
+        return error_response(message="An error occurred while creating your metrics.", status_code=500)
+
+
+
+@travel_deals_bp.after_request
+def intercept_and_log_api_metrics(response):
+    """
+    Middleware that intercepts  responses to record request metrics.
+    """
+    # skkipping logging requests to the statistics route itself to avoid an infinite recording loop
+    if request.endpoint == "deals.get_stats":
+        return response
+
+    # Extract destination search query strings only if the search endpoint was hit
+    searched_dest = request.args.get("destination") if request.endpoint == "deals.search_deals" else None
+
+    try:
+        DealService.log_request(
+            endpoint=request.path,
+            status_code=response.status_code,
+            searched_destination=searched_dest
+        )
+    except Exception as e:
+        logger.error(f" logging interceptor failed: {str(e)}")
+
+    return response

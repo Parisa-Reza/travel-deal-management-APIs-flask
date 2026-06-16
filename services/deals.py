@@ -1,6 +1,7 @@
-from database.deals import Deals,RecentView
+from database.deals import Deals,RecentView,ApiRequestLog
 from database.deals import db
 from datetime import datetime
+from utils.statistics import calculate_api_metrics
 
 class DealService:
     _view_counts = {}
@@ -198,3 +199,33 @@ class DealService:
         # the most popular deal returns
         return Deals.query.order_by(Deals.view_count.desc()).first()
 
+    @staticmethod 
+    def get_api_statistics():
+        """
+        Gathers database log entries to build the stat report.
+        args : none
+        retrun : Sends everything to the statistics utility to compute final metrics.
+        """
+        all_logs = ApiRequestLog.query.all()
+        highest_viewed_deal = Deals.query.order_by(Deals.view_count.desc()).first()
+        return calculate_api_metrics(all_logs, highest_viewed_deal)
+
+    
+
+    @staticmethod
+    def log_request(endpoint, status_code, searched_destination=None):
+        """
+        Creates and permanently saves a new API request row into SQLite.
+        Determines automatically if the request was successful based on status code.
+        Adds the record to the active database session and save.
+        """
+        is_success = (200 <= status_code < 300)
+        log_entry = ApiRequestLog(
+            endpoint=endpoint,
+            status_code=status_code,
+            is_success=is_success,
+            searched_destination=searched_destination
+        )
+        # # Saving this log into SQLite database file permanently
+        db.session.add(log_entry)
+        db.session.commit()
