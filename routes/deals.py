@@ -234,3 +234,135 @@ def get_recent_deals():
         logger.error(f"Failed to execute recently viewed  query : {str(e)}")
         return error_response(message="An error occurred while retriving recently viewed deal.", status_code=500)
 
+
+@travel_deals_bp.route("<int:id>",methods=["PUT"])
+def update_deal(id):
+    """
+    PUT requests to update an entire travel deal profile.
+    Args:unique integer ID of the targeted travel deal.
+    Returns:A JSON structural response swith HTTP codes.
+    """
+
+    data= request.get_json()
+    logger.info(f" modify travel deal ID: {id}")
+
+     # reuse deaL_validation
+    is_valid, error_message = validate_deal_data(data)
+
+
+    if not is_valid:
+
+         return error_response(message=error_message, status_code=400) 
+    try:
+         # service layer calling
+        updated_deal = DealService.update_deal(id,data)
+
+        if not updated_deal:
+            logger.warning(f"Update failed. Deal ID was not found.")
+            return error_response(message="Deal not found in the database", status_code=404)
+
+        
+        logger.info(
+         f"deal updated at travel destination : { updated_deal.destination}"
+        )
+
+        return success_response(
+            data=updated_deal.to_dict(), 
+            message="Travel deal has been updated successfully.", 
+            status_code=200
+        )
+        
+    except Exception as e:
+        logger.error(f"Error during deal creation: {str(e)}")
+        return error_response(message="An error occurred while updating the deal.", status_code=500)
+
+
+
+@travel_deals_bp.route("/<int:id>", methods =["DELETE"])
+def delete_deal(id) :
+    """
+    DELETE requests to erase a specific deal completely.
+    Args:The unique integer ID of the targeted travel deal.
+    Returns: A structural response payload detailing processing outcomes.
+    """
+
+    logger.info(f"request to delete travel deal id {id}")
+
+    try:
+
+        # calling service layer
+        delete_success = DealService.delete_deal(id)
+        
+        if not delete_success:
+            logger.warning(f"Delete operation failed.  Deal ID {id} does not exist.")
+            return error_response(message="Deal not found in the database", status_code=404)
+
+        logger.info(f"Deal ID {id} has been permanently deleted")
+        return success_response(data=None, message=f"Travel deal with id {id} deleted successfully.", status_code=200)
+
+    except Exception as e:
+        logger.error(f"Failed to execute delete operation: {str(e)}")
+        return error_response(message="An error occurred while deleting the deal.", status_code=500)
+
+
+@travel_deals_bp.route("/popular", methods=["GET"])
+def get_popular_deals():
+    """
+    GET requests to return the single absolute most viewed popular travel deal.
+    Args:None
+    Returns:A JSON list of popular items on success, or an error payload.
+    """
+    
+    logger.info("Received request to fetch the single most viewed popular travel deal.")
+    try:
+        popular_deal = DealService.get_popular_deals()
+        if not popular_deal or popular_deal.view_count == 0:
+            return success_response(data=None, message="No popular deals tracked yet.", status_code=200)
+
+        return success_response(data=popular_deal.to_dict(), message="Most popular deal retrieved successfully.", status_code=200)
+    except Exception as e:
+        logger.error(f"Failed to compile popular deal object: {str(e)}")
+        return error_response(message="An error occurred while compiling popular deals.", status_code=500)
+
+
+
+@travel_deals_bp.route("/stats", methods=["GET"])
+def get_stats():
+    """
+    Handles GET requests to retrieve overall system statistics and analytics.
+    arg : None
+    returns : api statistics as json
+    """
+    logger.info("creating api usage statistics")
+    try:
+        statistic_data= DealService.get_api_statistics()
+
+        return success_response(data=statistic_data, message="API metrics created  successfully.", status_code=200)
+    except Exception as e:
+        logger.error(f"Failed to process operation for creating stats {str(e)}")
+        return error_response(message="An error occurred while creating your metrics.", status_code=500)
+
+
+
+@travel_deals_bp.after_request
+def intercept_and_log_api_metrics(response):
+    """
+    Middleware that intercepts  responses to record request metrics.
+    """
+    # skkipping logging requests to the statistics route itself to avoid an infinite recording loop
+    if request.endpoint == "deals.get_stats":
+        return response
+
+    # Extract destination search query strings only if the search endpoint was hit
+    searched_dest = request.args.get("destination") if request.endpoint == "deals.search_deals" else None
+
+    try:
+        DealService.log_request(
+            endpoint=request.path,
+            status_code=response.status_code,
+            searched_destination=searched_dest
+        )
+    except Exception as e:
+        logger.error(f" logging interceptor failed: {str(e)}")
+
+    return response
