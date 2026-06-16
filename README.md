@@ -71,7 +71,7 @@ Test all the available endpoints using the Postman collection below:
 - Partial and case-insensitive search support
 - Filter travel deals by budget range (`min_price`, `max_price`)
 - Sort travel deals by any field, in ascending or descending order
-- View recently accessed deals
+- View recently accessed deals (using SQLite database)
 - Reusable filtering logic shared across endpoints
 - Centralized, reusable query parameter validation
 - Logging of search activity, invalid requests, failed requests, and successful operations
@@ -83,9 +83,9 @@ Test all the available endpoints using the Postman collection below:
 - Update existing travel deals via REST API
 - Delete travel deals with safe handling of missing data
 - Track view count per deal (popularity tracking)
-- View most popular deals ranked by view count
+- View most popular deals ranked by view count (using SQLite database)
 - API usage statistics (total, successful, and failed requests)
-- Track most searched destination and most viewed deal
+- Track most searched destination and most viewed deal 
 - Reusable utility functions for validation and response formatting
 - Improved modularization and cleaner architecture
 
