@@ -12,6 +12,14 @@ A backend REST API built with **Python (Flask)** for managing travel deals.
 <img width="1920" height="1080" alt="Screenshot from 2026-06-15 18-27-29" src="https://github.com/user-attachments/assets/d92ab1d1-947a-4ca8-8f43-85ae4502ef0f" />
 <img width="1920" height="1080" alt="Screenshot from 2026-06-15 18-27-51" src="https://github.com/user-attachments/assets/d5ba2e4d-da88-4b36-a201-65941e7cd550" />
 <img width="1920" height="1080" alt="Screenshot from 2026-06-15 18-28-08" src="https://github.com/user-attachments/assets/d1c45961-0898-4f2e-bc8e-4767a1b8eb76" />
+<img width="1920" height="1080" alt="Screenshot from 2026-06-16 18-19-52" src="https://github.com/user-attachments/assets/9380ed47-8aa3-47e6-8cc3-1e6502a57a12" />
+<img width="1920" height="1080" alt="Screenshot from 2026-06-16 18-20-01" src="https://github.com/user-attachments/assets/c8a069fb-69c4-444c-8e96-69bfc163a569" />
+<img width="1920" height="1080" alt="Screenshot from 2026-06-16 18-20-10" src="https://github.com/user-attachments/assets/e953d365-007f-4c48-982a-7b4b52b7445f" />
+<img width="1920" height="1080" alt="Screenshot from 2026-06-16 18-20-28" src="https://github.com/user-attachments/assets/8778f4c7-a48c-428c-aec4-dafdad581846" />
+
+
+
+
 
 ---
 
@@ -70,6 +78,17 @@ Test all the available endpoints using the Postman collection below:
 - Proper error handling and HTTP status codes for edge cases
 
 
+
+### Part 03
+- Update existing travel deals via REST API
+- Delete travel deals with safe handling of missing data
+- Track view count per deal (popularity tracking)
+- View most popular deals ranked by view count
+- API usage statistics (total, successful, and failed requests)
+- Track most searched destination and most viewed deal
+- Reusable utility functions for validation and response formatting
+- Improved modularization and cleaner architecture
+
 ---
 ## API Endpoints Summary
 
@@ -89,6 +108,16 @@ Test all the available endpoints using the Postman collection below:
 | GET    | `/deals/filter`   | Filter deals by `min_price` and `max_price`                 |
 | GET    | `/deals/sort`     | Sort deals by `sort_by` field and `order` (asc/desc)         |
 | GET    | `/deals/recent`   | View recently accessed deals                                 |
+
+
+### Part 03
+
+| Method | Endpoint          | Description                                      |
+|--------|-------------------|--------------------------------------------------|
+| PUT    | `/deals/<id>`     | Update an existing travel deal by ID             |
+| DELETE | `/deals/<id>`     | Delete a travel deal by ID                       |
+| GET    | `/deals/popular`  | Get most viewed deals ranked by view count       |
+| GET    | `/stats`          | Get overall API usage statistics                 |
 
 ---
 
@@ -114,7 +143,32 @@ Test all the available endpoints using the Postman collection below:
 
 ### 4. Recently Viewed Deals
 - **Endpoint:** `GET /deals/recent`
-- Returns the list of deals that were most recently accessed/viewed through the API. This functionality has been tracked by in memory list of deal id
+- Returns the list of deals that were most recently accessed/viewed through the API. 
+
+### 5. Update a Deal
+- **Endpoint:** `PUT /deals/<id>`
+- Accepts the same fields as deal creation (`destination`, `price`, `rating`, `travel_type`, etc.)
+- Applies the same validation rules as the create operation
+- Returns a `404` error if the deal ID does not exist
+
+### 6. Delete a Deal
+- **Endpoint:** `DELETE /deals/<id>`
+- Safely removes the deal from the database
+- Returns a meaningful error if the deal is not found instead of crashing
+
+### 7. Most Popular Deals
+- **Endpoint:** `GET /deals/popular`
+- Returns deals ranked by view count in descending order
+- View count is incremented each time a deal is accessed via `GET /deals/<id>`
+
+### 8. API Usage Statistics
+- **Endpoint:** `GET /stats`
+- Returns a summary of API activity including:
+  - Total requests made
+  - Successful requests
+  - Failed requests
+  - Most searched destination
+  - Most viewed deal
 
 
 ---
@@ -141,7 +195,17 @@ Test all the available endpoints using the Postman collection below:
 | Unknown `travel_type` is handled gracefully                         |
 | Invalid `order` value (anything other than `asc`/`desc`) returns an error |
 
-All query parameter validation logic is centralized and reusable across the search, filter, and sort endpoints.
+
+### Part 03
+
+| Rule                                                                      |
+|----------------------------------------------------------------------------|
+| Update validation must match create validation (same field rules apply)    |
+| Invalid deal ID on update or delete returns a proper `404` error response  |
+| Delete operation handles missing deals safely without crashing             |
+| View count is only incremented on successful deal retrieval                |
+
+
 
 ---
 
@@ -159,12 +223,19 @@ The API logs key activities to help with monitoring and debugging:
 
 ---
 
-## Edge Cases Handled
-- Empty search keyword
-- Invalid filter range (`max_price` < `min_price`)
-- Negative price filters
-- Invalid sorting field or order
-- Unknown travel type
+
+## Statistics Tracking
+
+The `/stats` endpoint tracks the following metrics  across all API activity:
+
+| Metric                  | Description                                      |
+|-------------------------|--------------------------------------------------|
+| `total_requests`        | Total number of API requests made                |
+| `successful_requests`   | Requests that returned a 2xx response            |
+| `failed_requests`       | Requests that returned a 4xx or 5xx response     |
+| `most_searched_destination` | Destination queried most often via `/deals/search` |
+| `most_viewed_deal`      | Deal with the highest view count                 |
+
 
 ---
 
