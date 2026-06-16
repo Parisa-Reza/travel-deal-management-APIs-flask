@@ -145,3 +145,30 @@ class DealService:
                 recent_deals.append(deal)
         
         return recent_deals
+
+
+    @staticmethod
+    def update_deal(id,data):
+        
+        """
+        Updates an existing travel deal record inside the database 
+        Args:
+            id (int): The unique database primary key of the target travel deal.
+            data (dict): The dictionary containing validated update modifications payload.
+        Returns: The updated SQLAlchemy database model instance, or None if missing.
+        """
+
+        # fetach record by id
+        deal = Deals.query.get(id)
+        if not deal :
+            return None
+        
+        # re-assign
+        deal.destination= data["destination"]
+        deal.price = data["price"]
+        deal.platform = data["platform"]
+        deal.rating = data["rating"]
+        deal.travel_type = data["travel_type"]
+
+        db.session.commit()
+        return deal

@@ -234,3 +234,48 @@ def get_recent_deals():
         logger.error(f"Failed to execute recently viewed  query : {str(e)}")
         return error_response(message="An error occurred while retriving recently viewed deal.", status_code=500)
 
+
+@travel_deals_bp.route("<int:id>",methods=["PUT"])
+def update_deal(id):
+    """
+    PUT requests to update an entire travel deal profile.
+    Args:unique integer ID of the targeted travel deal.
+    Returns:A JSON structural response swith HTTP codes.
+    """
+
+    data= request.get_json()
+    logger.info(f" modify travel deal ID: {id}")
+
+     # reuse deaL_validation
+    is_valid, error_message = validate_deal_data(data)
+
+
+    if not is_valid:
+
+         return error_response(message=error_message, status_code=400) 
+    try:
+         # service layer calling
+        updated_deal = DealService.update_deal(id,data)
+
+        if not updated_deal:
+            logger.warning(f"Update failed. Deal ID was not found.")
+            return error_response(message="Deal not found in the database", status_code=404)
+
+        
+        logger.info(
+         f"deal updated at travel destination : { updated_deal.destination}"
+        )
+
+        return success_response(
+            data=updated_deal.to_dict(), 
+            message="Travel deal has been updated successfully.", 
+            status_code=200
+        )
+        
+    except Exception as e:
+        logger.error(f"Error during deal creation: {str(e)}")
+        return error_response(message="An error occurred while updating the deal.", status_code=500)
+
+
+
+
