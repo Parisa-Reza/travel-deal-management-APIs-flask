@@ -278,4 +278,28 @@ def update_deal(id):
 
 
 
+@travel_deals_bp.route("/<int:id>", methods =["DELETE"])
+def delete_deal(id) :
+    """
+    DELETE requests to erase a specific deal completely.
+    Args:The unique integer ID of the targeted travel deal.
+    Returns: A structural response payload detailing processing outcomes.
+    """
 
+    logger.info(f"request to delete travel deal id {id}")
+
+    try:
+
+        # calling service layer
+        delete_success = DealService.delete_deal(id)
+        
+        if not delete_success:
+            logger.warning(f"Delete operation failed.  Deal ID {id} does not exist.")
+            return error_response(message="Deal not found in the database", status_code=404)
+
+        logger.info(f"Deal ID {id} has been permanently deleted")
+        return success_response(data=None, message=f"Travel deal with id {id} deleted successfully.", status_code=200)
+
+    except Exception as e:
+        logger.error(f"Failed to execute delete operation: {str(e)}")
+        return error_response(message="An error occurred while deleting the deal.", status_code=500)

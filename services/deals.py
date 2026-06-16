@@ -172,3 +172,21 @@ class DealService:
 
         db.session.commit()
         return deal
+
+    @staticmethod
+    def delete_deal(id):
+        """
+        Deletes travel deal out of database memory using its deal id.
+        Args:The unique database id of the targeted travel deal.
+        Returns:True if the operation succeeded, False if data was missing.
+        """
+
+        # fetch id from db
+        deal= Deals.query.get(id)
+        
+        if not deal:
+            return False
+        
+        db.session.delete(deal)
+        db.session.commit()
+        return True
