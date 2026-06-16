@@ -1,10 +1,8 @@
-from database.deals import Deals
+from database.deals import Deals,RecentView
 from database.deals import db
+from datetime import datetime
 
 class DealService:
-    # A temporary in-memory list tracking recently viewed deal primary keys
-    _recently_viewed_ids = []
-    # an empty dictionary to store the view counts for each deal ID {deal_id: count}
     _view_counts = {}
     @staticmethod
     def create_deal(data):
@@ -34,6 +32,7 @@ class DealService:
         
         """
         Retrieves all travel deals from the database.
+        args : none
         Returns: A list of all Deals model instances.
         """
     
@@ -42,32 +41,24 @@ class DealService:
 
     
     @staticmethod
-
     def get_deal_by_id(id):
         """
-         Handles GET requests to retrieve a single travel deal by ID and tracks browsing history.
-         args : deal ID
-         return: single Deals model instance 
+        Retrieves a single deal from SQLite and commits tracking logs to database tables.
+        args : deal ID
+        return: single Deals model instance 
         """
-
-        deal= Deals.query.get(id)
-
+        deal = Deals.query.get(id)
         if deal:
-            # for most recent viewed feature
-            if id in DealService._recently_viewed_ids:
-                DealService._recently_viewed_ids.remove(id)  #  remove duplication
+            # Increment view column parameters directly inside the deal object row
+            deal.view_count += 1
 
-            # for LIFO behaviour
-            DealService._recently_viewed_ids.insert(0,id)
+            # Delete any previous view records for this deal ID to avoid history duplications
+            RecentView.query.filter_by(deal_id=id).delete()
 
-
-            # for most popular feature
-            # If the id is not in the dictionary yet, initialize it at 0
-            if id not in DealService._view_counts:
-                DealService._view_counts[id] = 0
-            # Increment the counter by 1 for every view
-            DealService._view_counts[id] += 1
-        
+            #  for LIFO history tracking
+            new_log = RecentView(deal_id=id, viewed_at=datetime.utcnow())
+            db.session.add(new_log)
+            db.session.commit()
         return deal
 
 
@@ -138,24 +129,18 @@ class DealService:
 
         return query.all()
 
-    
-    @staticmethod 
+
+    @staticmethod
     def get_recent_deals():
         """
-        Gathers all recently viewed travel deals sorted newest to oldest.
+        Queries SQLite to extract recently viewed unique travel deals ordered newest to oldest.
         Args:None 
         Returns: A collection containing the recently viewed Deals database model instances.
         """
-
-        recent_deals=[]
-
-        # tracking list of IDs in the storage list
-        for deal_id in DealService._recently_viewed_ids:
-            deal= Deals.query.get(deal_id)
-            if deal:
-                recent_deals.append(deal)
         
-        return recent_deals
+        logs = RecentView.query.order_by(RecentView.viewed_at.desc()).all()
+        return [log.deal for log in logs if log.deal is not None]
+
 
 
     @staticmethod
@@ -202,21 +187,14 @@ class DealService:
         db.session.commit()
         return True
 
+
     @staticmethod
     def get_popular_deals():
         """
-        Gathers all travel deals organized from most viewed to least viewed.
+        Queries SQLite to retrieve ONLY the single absolute most viewed popular deal.
         Args: None.
         Returns: a collection containing Deals database model instances in popularity order.
         """
+        # the most popular deal returns
+        return Deals.query.order_by(Deals.view_count.desc()).first()
 
-        # fetch all queries
-        all_deals= Deals.query.all()
-
-       
-        sorted_deals= sorted(all_deals,
-        key=lambda deal: DealService._view_counts.get(deal.id,0), # searches the id inside our _view_counts (default 0 if never clicked)
-        reverse= True  # for descending order
-        )
-
-        return sorted_deals

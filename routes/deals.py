@@ -304,26 +304,22 @@ def delete_deal(id) :
         logger.error(f"Failed to execute delete operation: {str(e)}")
         return error_response(message="An error occurred while deleting the deal.", status_code=500)
 
- 
-@travel_deals_bp.route("/popular", methods= ["GET"])
-def get_popular_deals():
 
+@travel_deals_bp.route("/popular", methods=["GET"])
+def get_popular_deals():
     """
-    GET requests to retrieve travel deals sorted by their view popularity count.
+    GET requests to return the single absolute most viewed popular travel deal.
     Args:None
     Returns:A JSON list of popular items on success, or an error payload.
     """
-
-    logger.info("request to fetch most viewed popular travel deals.")
-   
-    try:
-        results = DealService.get_popular_deals()
-         # Convert the list of SQLAlchemy model instances into a list of  Python dictionaries
-        dict_results = [deal.to_dict() for deal in results]
-
-        logger.info(f"recently viewed retrived successful.Total records: {len(dict_results)}")
-        return success_response(data=dict_results, message="Most popular views retrieved successfully..", status_code=200)
     
+    logger.info("Received request to fetch the single most viewed popular travel deal.")
+    try:
+        popular_deal = DealService.get_popular_deals()
+        if not popular_deal or popular_deal.view_count == 0:
+            return success_response(data=None, message="No popular deals tracked yet.", status_code=200)
+
+        return success_response(data=popular_deal.to_dict(), message="Most popular deal retrieved successfully.", status_code=200)
     except Exception as e:
-        logger.error(f"Failed to execute most popular deal  query : {str(e)}")
-        return error_response(message="An error occurred while retriving most popular deal.", status_code=500)
+        logger.error(f"Failed to compile popular deal object: {str(e)}")
+        return error_response(message="An error occurred while compiling popular deals.", status_code=500)
