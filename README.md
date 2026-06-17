@@ -291,4 +291,4 @@ http://127.0.0.1:5000
 
 ## License
 
-This project was developed as part of the **W3 Engineers Ltd  Internship Assignment (part 01 and part 02)**
+This project was developed as part of the **W3 Engineers Ltd  Internship Assignment **
