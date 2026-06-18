@@ -247,8 +247,8 @@ Follow the steps below to clone, set up, and run the project locally.
 
 ###  Clone the Repository
 ```bash
-git clone https://github.com/Parisa-Reza/travel-deal-management-APIs-flask.git
-cd travel-deal-management-APIs-flask
+git clone https://github.com/Parisa-Reza/Parisa-Reza-travel-deal-management-APIs-flask.git
+cd Parisa-Reza-travel-deal-management-APIs-flask
 ```
 
 ###  Create a Virtual Environment
